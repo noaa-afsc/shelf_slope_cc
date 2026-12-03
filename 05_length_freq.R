@@ -1,13 +1,19 @@
 # Supplement: Full survey length-frequency versus study length-frequency
 
-library(gapindex)
 library(ggthemes)
 library(ggridges)
+
+analysis_taxa <- 
+  data.frame(
+    SPECIES_CODE = c(21740, 21720, 30060, 10110, 10112, 10130, 420, 435, 440, 455, 471, 472, 475, 477, 480, 485),
+    GROUP_CODE = c("walleye pollock", "Pacific cod", "Pacific ocean perch", "arrowtooth flounder", "Kamchatka flounder", "flathead sole", rep("skates", 10))
+  )
+
+taxa_levels <- unique(analysis_taxa$GROUP_CODE)
 
 # Load survey size comp data for EBS shelf 2002-2025 and EBS slope 2002-2016
 sizecomp_plot_data <- 
   readRDS(
-    object = sizecomp_plot_data, 
     file = here::here("data", "sizecomp_plot_data.rds")
   )
 
