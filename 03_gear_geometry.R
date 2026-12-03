@@ -28,74 +28,94 @@ net_mean <-
 
 p_gear_geometry <-
   cowplot::plot_grid(
-  ggplot() +
-    geom_point(
-      data = haul_geometry,
-      mapping = aes(x = NET_WIDTH_44, y = NET_WIDTH_172)
-    ) +
-    geom_hline(
-      data = net_mean[net_mean$TREATMENT == "172", ],
-      mapping = aes(yintercept = MEAN_NET_WIDTH),
-      linetype = 2
-               ) +
-    geom_vline(
-      data = net_mean[net_mean$TREATMENT == "44", ],
-      mapping = aes(xintercept = MEAN_NET_WIDTH),
-      linetype = 2
-    ) +
-    scale_x_continuous(name = "83-112 spread (m)") +
-    scale_y_continuous(name = "PNE spread (m)") +
-    theme_bw() +
-    theme(axis.text = element_text(size = 8),
-          axis.title = element_text(size = 8)),
-  ggplot() +
-    geom_point(
-      data = haul_geometry,
-      mapping = aes(x = NET_HEIGHT_44, y = NET_HEIGHT_172)
-    ) +
-    geom_hline(
-      data = net_mean[net_mean$TREATMENT == "172", ],
-      mapping = aes(yintercept = MEAN_NET_HEIGHT),
-      linetype = 2
-    ) +
-    geom_vline(
-      data = net_mean[net_mean$TREATMENT == "44", ],
-      mapping = aes(xintercept = MEAN_NET_HEIGHT),
-      linetype = 2
-    ) +
-    scale_x_continuous(name = "83-112 height (m)") +
-    scale_y_continuous(name = "PNE height (m)") +
-    theme_bw() +
-    theme(axis.text = element_text(size = 8),
-          axis.title = element_text(size = 8)),
-  ggplot() +
-    geom_point(
-      data = haul_geometry,
-      mapping = aes(x = WIDTH_TO_HEIGHT_44, y = WIDTH_TO_HEIGHT_172)
-    ) +
-    geom_hline(
-      data = net_mean[net_mean$TREATMENT == "172", ],
-      mapping = aes(yintercept = MEAN_WIDTH_TO_HEIGHT),
-      linetype = 2
-    ) +
-    geom_vline(
-      data = net_mean[net_mean$TREATMENT == "44", ],
-      mapping = aes(xintercept = MEAN_WIDTH_TO_HEIGHT),
-      linetype = 2
-    ) +
-    scale_x_continuous(name = "83-112 spread/height") +
-    scale_y_continuous(name = "PNE spread/height") +
-    theme_bw() +
-    theme(axis.text = element_text(size = 8),
-          axis.title = element_text(size = 8)),
-  nrow = 1,
-  align = "hv"
-)
+    ggplot() +
+      geom_point(
+        data = haul_geometry,
+        mapping = aes(x = NET_WIDTH_44, y = NET_WIDTH_172)
+      ) +
+      geom_hline(
+        data = net_mean[net_mean$TREATMENT == "172", ],
+        mapping = aes(yintercept = MEAN_NET_WIDTH),
+        linetype = 2,
+        linewidth = 0.5
+      ) +
+      geom_vline(
+        data = net_mean[net_mean$TREATMENT == "44", ],
+        mapping = aes(xintercept = MEAN_NET_WIDTH),
+        linetype = 2,
+        linewidth = 0.5
+      ) +
+      scale_x_continuous(name = "83-112 spread (m)") +
+      scale_y_continuous(name = "PNE spread (m)") +
+      theme_bw() +
+      theme(
+        axis.text = element_text(size = 8),
+        axis.title = element_text(size = 8),
+        panel.grid = element_line(linewidth = 0.2)
+      ),
+    ggplot() +
+      geom_point(
+        data = haul_geometry,
+        mapping = aes(x = NET_HEIGHT_44, y = NET_HEIGHT_172)
+      ) +
+      geom_hline(
+        data = net_mean[net_mean$TREATMENT == "172", ],
+        mapping = aes(yintercept = MEAN_NET_HEIGHT),
+        linetype = 2,
+        linewidth = 0.5
+      ) +
+      geom_vline(
+        data = net_mean[net_mean$TREATMENT == "44", ],
+        mapping = aes(xintercept = MEAN_NET_HEIGHT),
+        linetype = 2,
+        linewidth = 0.5
+      ) +
+      scale_x_continuous(name = "83-112 height (m)") +
+      scale_y_continuous(name = "PNE height (m)") +
+      theme_bw() +
+      theme(
+        axis.text = element_text(size = 8),
+        axis.title = element_text(size = 8),
+        panel.grid = element_line(linewidth = 0.2)
+      ),
+    ggplot() +
+      geom_point(
+        data = haul_geometry,
+        mapping = aes(x = WIDTH_TO_HEIGHT_44, y = WIDTH_TO_HEIGHT_172)
+      ) +
+      geom_hline(
+        data = net_mean[net_mean$TREATMENT == "172", ],
+        mapping = aes(yintercept = MEAN_WIDTH_TO_HEIGHT),
+        linetype = 2,
+        linewidth = 0.5
+      ) +
+      geom_vline(
+        data = net_mean[net_mean$TREATMENT == "44", ],
+        mapping = aes(xintercept = MEAN_WIDTH_TO_HEIGHT),
+        linetype = 2,
+        linewidth = 0.5
+      ) +
+      scale_x_continuous(name = "83-112 spread/height") +
+      scale_y_continuous(name = "PNE spread/height") +
+      theme_bw() +
+      theme(
+        axis.text = element_text(size = 8),
+        axis.title = element_text(size = 8),
+        panel.grid = element_line(linewidth = 0.2)
+      ),
+    nrow = 1,
+    align = "hv"
+  )
 
 png(filename = here::here("plots", "gear_geometry.png"),
     width = 169, height = 40, units = "mm", res = 300)
 print(p_gear_geometry)
 dev.off()
 
-
-
+pdf(
+  file = here::here("plots", "Fig2_gear_geometry.pdf"),
+    width = 169/25.4, 
+    height = 40/25.4, 
+  colormodel = "cmyk")
+print(p_gear_geometry)
+dev.off()

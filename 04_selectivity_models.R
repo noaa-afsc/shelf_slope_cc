@@ -153,52 +153,72 @@ png(here::here("plots", "numerical_cpue_by_pair.png"),
 print(p_numerical_cpue_by_pair)
 dev.off()
 
-png(here::here("plots", "numerical_catch_by_pair.png"),
-    units = "mm", res = 300, width = 120, height = 140)
-print(p_numerical_catch_by_pair)
-dev.off()
-
 # Length-frequency histograms ----
+
+length_freq_plot_data <- dplyr::inner_join(length_comp, gear_names) |>
+  dplyr::mutate(
+    GEAR_NAME = factor(GEAR_NAME),
+    PLOT_FREQ = ifelse(
+      GEAR_NAME == levels(GEAR_NAME)[1],
+      FREQUENCY * RAISING_FACTOR,
+      -FREQUENCY * RAISING_FACTOR
+    )
+  )
 
 p_length_freq <- 
   ggplot() +
   geom_bar(
-    data = dplyr::inner_join(length_comp, gear_names),
+    data = length_freq_plot_data,
     mapping = aes(x = LENGTH, 
-                  y = FREQUENCY*RAISING_FACTOR,
+                  y = PLOT_FREQ,
                   fill = GEAR_NAME),
-    position = "dodge",
+    position = "identity",
     stat = "identity",
     width = 1
   ) +
+  geom_hline(yintercept = 0, color = "black", linewidth = 0.4) +
   ggpp::geom_text_npc(
     data = dplyr::select(length_comp, COMMON_NAME) |>
       unique(),
-    mapping = aes(npcx = "right", npcy = "top", label = COMMON_NAME), 
+    mapping = aes(npcx = "left", npcy = "top", label = COMMON_NAME), 
     size = 3
   ) +
   scale_fill_colorblind(name = "Gear") +
-  scale_y_continuous(name = "Frequency (#)", expand = expansion(mult = c(0,0.15)), limits = c(0, NA)) +
-  scale_x_continuous(name = "Length (cm)", expand = c(0,0), limits = c(0, NA)) +
+  scale_y_continuous(
+    name = "Frequency (#)",
+    expand = expansion(mult = c(0.15, 0.15)),
+    breaks = \(x) unique(round(pretty(x))),
+    labels = \(x) abs(x)
+  ) +
+  scale_x_continuous(name = "Length (cm)", expand = c(0, 0), limits = c(0, NA)) +
   facet_wrap(
     ~factor(COMMON_NAME, levels = unique(analysis_species$COMMON_NAME)), 
     scales = "free",
     ncol = 2
   ) +
   theme_bw() +
-  theme(strip.background = element_blank(),
-        strip.text = element_blank(),
-        legend.position = "inside",
-        legend.position.inside = c(0.77, 0.1),
-        legend.direction = "horizontal",
-        legend.title.position = "top",
-        axis.text = element_text(size = 9),
-        axis.title = element_text(size = 9),
-        legend.title = element_text(size = 9),
-        legend.text = element_text(size = 9))
+  theme(
+    strip.background = element_blank(),
+    strip.text = element_blank(),
+    legend.position = "inside",
+    legend.position.inside = c(0.77, 0.1),
+    legend.direction = "horizontal",
+    legend.title.position = "top",
+    panel.grid = element_line(linewidth = 0.2),
+    axis.text = element_text(size = 9),
+    axis.title = element_text(size = 9),
+    legend.title = element_text(size = 9),
+    legend.text = element_text(size = 9)
+  )
 
 png(here::here("plots", "length_frequency.png"),
     units = "mm", res = 300, width = 120, height = 140)
+print(p_length_freq)
+dev.off()
+
+pdf(
+  here::here("plots", "Fig3_length_frequency.pdf"),
+    width = 120/25.4, height = 140/25.4, colormodel = "cmyk")
 print(p_length_freq)
 dev.off()
 
@@ -615,56 +635,72 @@ aggregate_catch_eff <- readRDS(file = here::here("output", "aggregate_catch_eff.
 bootstrap_plot_data <- do.call(what = dplyr::bind_rows, bootstrap_est)
 
 p_glmm_selectivity <- 
-    ggplot() +
-    geom_point(
-      data = prop_dat, 
-      mapping = 
-        aes(
-          x = LENGTH_BIN, 
-          y = P_PLOT, 
-          size = cut(TOTAL, c(0, 10, 20, 50, Inf), labels = c("1-10", "11-20", "21-50", ">50"))
-        ), 
-      alpha = 0.2, 
-      color = "tan"
-    ) +
-    geom_ribbon(
-      data = bootstrap_plot_data, 
-      mapping = 
-        aes(
-          x = LENGTH_BIN, 
-          ymin = P_CI_LWR, 
-          ymax = P_CI_UPR
-        ), 
-      alpha = 0.3, fill = "blue"
-    ) +
-    geom_path(data = bootstrap_plot_data, mapping = aes(x = LENGTH_BIN, y = P_MEDIAN), color = "blue") +
-    geom_point(data = aggregate_catch_eff,
-              mapping = aes(x = LENGTH_BIN, y = BOOT_P_MEDIAN)) +
-    geom_path(data = aggregate_catch_eff,
-              mapping = aes(x = LENGTH_BIN, y = BOOT_P_CI_LWR), linetype = 3) +
-    geom_path(data = aggregate_catch_eff,
-              mapping = aes(x = LENGTH_BIN, y = BOOT_P_CI_UPR), linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 2, color = "purple4") +
-    facet_wrap(~factor(COMMON_NAME, levels = unique_species), scales = "free_x", ncol = 2) +
-    scale_y_continuous(name = "Catch comparison rate", limits = c(0, 1)) +
-    scale_x_continuous(name = "Length (cm)", expand = c(0,0)) +
-    scale_size_discrete(name = "Lengths") +
-    scale_fill_manual(name = NULL, values = c("Best-fit model" = "blue", "Pop.-level bootstrap" = "black"), guide = FALSE) +
-    scale_color_manual(name = NULL, values = c("Best-fit model" = "blue", "Pop.-level bootstrap" = "black"), guide = FALSE) +
-    theme_bw() +
-    theme(strip.background = element_blank(),
-          strip.text = element_text(size = 9, hjust = 0, face = "bold"),
-          legend.position = "inside",
-          legend.position.inside = c(0.77, 0.1),
-          legend.direction = "horizontal",
-          legend.title.position = "top",
-          axis.text = element_text(size = 9),
-          axis.title = element_text(size = 9),
-          legend.title = element_text(size = 9),
-          legend.text = element_text(size = 9))
+  ggplot() +
+  geom_point(
+    data = prop_dat, 
+    mapping = 
+      aes(
+        x = LENGTH_BIN, 
+        y = P_PLOT, 
+        size = cut(TOTAL, c(0, 10, 20, 50, Inf), labels = c("1-10", "11-20", "21-50", ">50"))
+      ), 
+    alpha = 0.2, 
+    color = "tan"
+  ) +
+  geom_ribbon(
+    data = bootstrap_plot_data, 
+    mapping = 
+      aes(
+        x = LENGTH_BIN, 
+        ymin = P_CI_LWR, 
+        ymax = P_CI_UPR
+      ), 
+    alpha = 0.3, fill = "blue"
+  ) +
+  geom_path(data = bootstrap_plot_data, mapping = aes(x = LENGTH_BIN, y = P_MEDIAN), color = "blue") +
+  geom_point(data = aggregate_catch_eff,
+             mapping = aes(x = LENGTH_BIN, y = BOOT_P_MEDIAN)) +
+  geom_path(data = aggregate_catch_eff,
+            mapping = aes(x = LENGTH_BIN, y = BOOT_P_CI_LWR), linetype = 3) +
+  geom_path(data = aggregate_catch_eff,
+            mapping = aes(x = LENGTH_BIN, y = BOOT_P_CI_UPR), linetype = 3) +
+  geom_hline(yintercept = 0.5, linetype = 2, color = "purple4") +
+  facet_wrap(~factor(COMMON_NAME, levels = unique_species), scales = "free_x", ncol = 2) +
+  scale_y_continuous(name = "Catch comparison rate", limits = c(0, 1)) +
+  scale_x_continuous(name = "Length (cm)", expand = c(0,0)) +
+  scale_size_discrete(name = "Lengths") +
+  scale_fill_manual(
+    name = NULL, 
+    values = c("Best-fit model" = "blue", "Pop.-level bootstrap" = "black"), 
+    guide = "none"
+  ) +
+  scale_color_manual(
+    name = NULL, 
+    values = c("Best-fit model" = "blue", "Pop.-level bootstrap" = "black"), 
+    guide = "none"
+  ) +
+  theme_bw() +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(size = 9, hjust = 0, face = "bold"),
+        legend.position = "inside",
+        legend.position.inside = c(0.77, 0.1),
+        legend.direction = "horizontal",
+        legend.title.position = "top",
+        axis.text = element_text(size = 9),
+        axis.title = element_text(size = 9),
+        legend.title = element_text(size = 9),
+        legend.text = element_text(size = 9))
 
 png(here::here("plots", "ccr_glmm.png"),
     units = "mm", res = 300, width = 169, height = 140)
+print(p_glmm_selectivity)
+dev.off()
+
+pdf(
+  here::here("plots", "FigX_ccr_glmm.pdf"),
+    width = 169/25.4, 
+  height = 140/25.4, 
+  colormodel = "cmyk")
 print(p_glmm_selectivity)
 dev.off()
 
@@ -715,11 +751,17 @@ p_rce <-
         axis.text = element_text(size = 9),
         axis.title = element_text(size = 9),
         legend.title = element_text(size = 9),
-        legend.text = element_text(size = 9))
+        legend.text = element_text(size = 9),
+        panel.grid = element_line(linewidth = 0.3))
 
 png(here::here("plots", "rce_glmm.png"),
     units = "mm", res = 300, width = 169, height = 140)
-print(p_glmm_selectivity)
+print(p_rce)
+dev.off()
+
+pdf(here::here("plots", "Fig4_rce_glmm.pdf"),
+    width = 169/25.4, height = 140/25.4, colormodel = "cmyk")
+print(p_rce)
 dev.off()
 
 # ggplot() +

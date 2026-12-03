@@ -1,6 +1,7 @@
 library(akgfmaps) # afsc-gap-products/akgfmaps
 library(shadowtext)
 library(tidyterra)
+library(ggnewscale)
 
 station_loc <- 
   data_ss$haul |>
@@ -21,6 +22,10 @@ map_layers$survey.area <- map_layers$survey.area |>
   dplyr::mutate(
   SURVEY_ABBV = ifelse(SURVEY_DEFINITION_ID == 98, "EBS Shelf", "EBS Slope") 
     )
+
+ebs_label <- data.frame(label = "Eastern\nBering Sea", x = -166, y = 57.5) |>
+  sf::st_as_sf(coords = c("x", "y"), crs = "WGS84") |>
+  sf::st_transform(crs = "EPSG:3338")
 
 area_label <- navmaps::st_primary_point_on_surface(map_layers$survey.area)
 area_label[c("x", "y")] <- sf::st_coordinates(area_label)
@@ -56,54 +61,75 @@ alaska_label <-
   data.frame(x = -160, y = 61, label = "Alaska") |>
   akgfmaps::transform_data_frame_crs(out.crs = "EPSG:3338")
 
+bathy_lines <- dplyr::filter(
+  map_layers$bathymetry,
+  DEPTH_M %in% c(100, 200, 400, 600)
+)
+
 p_main_map <- 
-    ggplot() +
-    geom_spatraster(data = bathy_raster, mapping = aes(fill = Height), alpha = 0.9) +
-    geom_sf(data = map_layers$akland, color = NA, fill = "grey70") +
-    geom_shadowtext(
-      data = alaska_label,
-                    mapping = aes(x = x, y = y, label = label), 
-      color = "black", 
-      bg.color = "white",
-      size = 3.3
-      ) +
-    geom_sf(data = map_layers$survey.area, fill = NA, color = "black", linewidth = 0.5) +
-    geom_shadowtext(
-      data = area_label, 
-      mapping = aes(x = x, y = y, label = SURVEY_ABBV), 
-      color = "black", 
-      bg.color = "white",
-      size = 3.3) +
-    geom_sf(data = station_loc, mapping = aes(color = factor(YEAR), shape = factor(YEAR))) +
-    geom_sf(data = south_area, fill = NA, linetype = 2, color = "red", linewidth = 0.5) +
-    geom_sf(data = north_area, fill = NA, linetype = 2, color = "red", linewidth = 0.5) +
-    geom_sf(data = map_layers$graticule, alpha = 0.4, linewidth = 0.4, color = "grey30") +
-    scale_x_continuous(
-      limits = map_layers$plot.boundary$x + c(-1e5, 5e4),
-                       breaks = map_layers$lon.breaks, 
-      expand = c(0,0),
-      oob = scales::oob_keep) +
-    scale_y_continuous(
-      limits = map_layers$plot.boundary$y + c(-1e5, 5e4),
-                       breaks = map_layers$lat.breaks, 
-      expand = c(0,0),
-      oob = scales::oob_keep
-      ) +
-    scale_color_manual(name = "Year", values = c("2023" = "yellow", "2024" = "orange")) +
-    scale_shape_manual(name = "Year", values = c("2023" = 16, "2024" = 17)) +
-    scale_fill_distiller(
-      name = "Depth (m)", 
-      direction = 1, 
-      breaks = c(0, 100, 200, 400, 600),
-      labels = c("0", "100", "200", "400", "> 600"),
-      limits = c(0, 600),
-      oob = scales::squish) +
-    theme_bw() +
-    theme(axis.title = element_blank())
+  ggplot() +
+  geom_sf(
+    data = bathy_lines,
+          mapping = aes(color = factor(DEPTH_M))
+    ) +
+  scale_color_manual(name = "Depth (m)", values = scales::brewer_pal()(5)[2:5]) +
+  geom_sf(data = map_layers$akland, color = NA, fill = "grey70") +
+  geom_shadowtext(
+    data = alaska_label,
+    mapping = aes(x = x, y = y, label = label), 
+    color = "black", 
+    bg.color = "white",
+    size = 3.3
+  ) +
+  geom_sf(data = map_layers$survey.area, fill = NA, color = "black", linewidth = 0.5) +
+  geom_shadowtext(
+    data = area_label, 
+    mapping = aes(x = x, y = y, label = SURVEY_ABBV), 
+    color = "black", 
+    bg.color = "white",
+    size = 3.3) +
+  geom_sf_text(
+    data = ebs_label, 
+    mapping = aes(label = label), 
+    color = "grey20",
+    fontface = "italic") +
+  ggnewscale::new_scale_color() +
+  geom_sf(data = station_loc, mapping = aes(color = factor(YEAR), shape = factor(YEAR))) +
+  geom_sf(data = south_area, fill = NA, linetype = 2, color = "red", linewidth = 0.3) +
+  geom_sf(data = north_area, fill = NA, linetype = 2, color = "red", linewidth = 0.3) +
+  geom_sf(data = map_layers$graticule, alpha = 0.4, linewidth = 0.2, color = "grey30") +
+  scale_x_continuous(
+    limits = map_layers$plot.boundary$x + c(-1e5, 5e4),
+    breaks = map_layers$lon.breaks, 
+    expand = c(0,0),
+    oob = scales::oob_keep) +
+  scale_y_continuous(
+    limits = map_layers$plot.boundary$y + c(-1e5, 5e4),
+    breaks = map_layers$lat.breaks, 
+    expand = c(0,0),
+    oob = scales::oob_keep
+  ) +
+  scale_color_manual(name = "Year", values = c("2023" = "#009E73", "2024" = "#D55E00")) +
+  scale_shape_manual(name = "Year", values = c("2023" = 16, "2024" = 17)) +
+  scale_fill_distiller(
+    name = "Depth (m)",
+    direction = 1,
+    breaks = c(0, 100, 200, 400, 600),
+    labels = c("0", "100", "200", "400", "> 600"),
+    limits = c(0, 600),
+    oob = scales::squish) +
+  theme_bw() +
+  theme(axis.title = element_blank(),
+        panel.grid = element_blank())
 
 p_north <- 
-    ggplot() +
-    geom_spatraster(data = bathy_north, mapping = aes(fill = Height), alpha = 0.9) +
+  ggplot() +
+  geom_sf(
+    data = bathy_lines,
+    mapping = aes(color = factor(DEPTH_M))
+  ) +
+  scale_color_manual(name = "Depth (m)", values = scales::brewer_pal()(5)[2:5]) +
+  ggnewscale::new_scale_color() +
     geom_sf(data = map_layers$akland, color = NA, fill = "grey70") +
     geom_sf(data = map_layers$survey.area, fill = NA, color = "black", linewidth = 0.5) +
     geom_sf(
@@ -111,7 +137,7 @@ p_north <-
       mapping = aes(color = factor(YEAR), shape = factor(YEAR)),
       size = 1.5
     ) +
-    geom_sf(data = map_layers$graticule, alpha = 0.4, linewidth = 0.3, color = "grey30") +
+    geom_sf(data = map_layers$graticule, alpha = 0.4, linewidth = 0.2, color = "grey30") +
     scale_x_continuous(
       limits = c(bbox_north[['xmin']], bbox_north[['xmax']]) + c(-2.5e4 + 2.5e4),
       oob = scales::oob_keep,
@@ -124,30 +150,29 @@ p_north <-
       expand = c(0,0),
       breaks = c(59, 60)
     ) +
-    scale_color_manual(name = "Year", values = c("2023" = "yellow", "2024" = "orange")) +
+    scale_color_manual(name = "Year", values = c("2023" = "#009E73", "2024" = "#D55E00")) +
     scale_shape_manual(name = "Year", values = c("2023" = 16, "2024" = 17)) +
-    scale_fill_distiller(
-      name = "Depth (m)", 
-      direction = 1, 
-      breaks = c(0, 100, 200, 400, 600),
-      labels = c("0", "100", "200", "400", "> 600"),
-      limits = c(0, 600),
-      oob = scales::squish) +
     theme_bw() +
     theme(
       axis.title = element_blank(),
-      legend.position = "none")
+      legend.position = "none",
+      panel.grid = element_blank())
 
 p_south <- 
     ggplot() +
-    geom_spatraster(data = bathy_south, mapping = aes(fill = Height), alpha = 0.9) +
+  geom_sf(
+    data = bathy_lines,
+    mapping = aes(color = factor(DEPTH_M))
+  ) +
+  scale_color_manual(name = "Depth (m)", values = scales::brewer_pal()(5)[2:5]) +
+  ggnewscale::new_scale_color() +
     geom_sf(data = map_layers$akland, color = NA, fill = "grey70") +
     geom_sf(data = map_layers$survey.area, fill = NA, color = "black", linewidth = 0.5) +
     geom_sf(data = dplyr::filter(station_loc, group == "South"), 
             mapping = aes(color = factor(YEAR), shape = factor(YEAR)),
             size = 1.5
     ) +
-    geom_sf(data = map_layers$graticule, alpha = 0.4, linewidth = 0.7, color = "grey30") +
+    geom_sf(data = map_layers$graticule, alpha = 0.4, linewidth = 0.2, color = "grey30") +
     scale_x_continuous(
       limits = c(bbox_south[['xmin']], bbox_south[['xmax']]) + c(-2.5e4 + 2.5e4),
       oob = scales::oob_keep,
@@ -160,19 +185,13 @@ p_south <-
       expand = c(0,0),
       breaks = c(54.4, 54.8, 55.2)
     ) +
-    scale_color_manual(name = "Year", values = c("2023" = "yellow", "2024" = "orange")) +
+    scale_color_manual(name = "Year", values = c("2023" = "#009E73", "2024" = "#D55E00")) +
     scale_shape_manual(name = "Year", values = c("2023" = 16, "2024" = 17)) +
-    scale_fill_distiller(
-      name = "Depth (m)", 
-      direction = 1, 
-      breaks = c(0, 100, 200, 400, 600),
-      labels = c("0", "100", "200", "400", "> 600"),
-      limits = c(0, 600),
-      oob = scales::squish) +
     theme_bw() +
     theme(
       axis.title = element_blank(),
-      legend.position = "none")
+      legend.position = "none",
+      panel.grid = element_blank())
 
 p_map_grid <- 
   cowplot::plot_grid(
@@ -211,5 +230,14 @@ png(here::here("plots", "map_shelf_slope.png"),
     height = round(169/2.37), 
     units = "mm", 
     res = 300)
+print(p_map_grid)
+dev.off()
+
+pdf(
+  here::here("plots", "Fig1_map_shelf_slope.pdf"),
+  width = 169/25.4, 
+  height = round(169/2.37)/25.4, 
+  colormodel = "cmyk"
+)
 print(p_map_grid)
 dev.off()
